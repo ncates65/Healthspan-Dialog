@@ -1,32 +1,45 @@
 import { GoogleGenAI, Type } from '@google/genai';
 import type { FunctionDeclaration } from '@google/genai';
-import type { NewsItem, SearchResult } from '../types';
+import type { NewsItem, SearchResult } from '../types.ts';
 import {
   buildNewsItem,
   extractUrlCitations,
-} from './searchParser';
-import type { InteractionStep } from './searchParser';
+} from './searchParser.ts';
+import type { InteractionStep } from './searchParser.ts';
 
-// Shared module-scope client for Interactions API calls
-export const ai = new GoogleGenAI({
-  apiKey: process.env.GEMINI_API_KEY,
-  httpOptions: {
-    headers: {
-      'User-Agent': 'aistudio-build',
-    },
-  },
-});
+// Shared module-scope singletons (lazily created so the server always boots cleanly)
+let aiClient: GoogleGenAI | null = null;
+let liveAiClient: GoogleGenAI | null = null;
+
+export function getAi(): GoogleGenAI {
+  if (!aiClient) {
+    aiClient = new GoogleGenAI({
+      apiKey: process.env.GEMINI_API_KEY,
+      httpOptions: {
+        headers: {
+          'User-Agent': 'aistudio-build',
+        },
+      },
+    });
+  }
+  return aiClient;
+}
 
 // Dedicated module-scope client for Live API (BidiGenerateContent requires v1beta)
-export const liveAi = new GoogleGenAI({
-  apiKey: process.env.GEMINI_API_KEY,
-  apiVersion: 'v1beta',
-  httpOptions: {
-    headers: {
-      'User-Agent': 'aistudio-build',
-    },
-  },
-});
+export function getLiveAi(): GoogleGenAI {
+  if (!liveAiClient) {
+    liveAiClient = new GoogleGenAI({
+      apiKey: process.env.GEMINI_API_KEY,
+      apiVersion: 'v1beta',
+      httpOptions: {
+        headers: {
+          'User-Agent': 'aistudio-build',
+        },
+      },
+    });
+  }
+  return liveAiClient;
+}
 
 export const LIVE_MODEL = 'gemini-4-live';
 export const SEARCH_MODEL = 'gemini-helium';
@@ -101,7 +114,7 @@ export async function performHealthSearch(query: string): Promise<HealthSearchRe
   }
 
   const interaction = await withRetry(() =>
-    ai.interactions.create({
+    getAi().interactions.create({
       model: SEARCH_MODEL,
       input: `Find the latest and most accurate medical and longevity research about: ${trimmedQuery}. Provide a concise, clear summary suitable for reading aloud.`,
       tools: [{ type: 'google_search' }],

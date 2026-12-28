@@ -1,4 +1,4 @@
-import { NewsItem, SearchResult } from '../types';
+import type { NewsItem, SearchResult } from '../types.ts';
 
 export interface InteractionAnnotation {
   type?: string;

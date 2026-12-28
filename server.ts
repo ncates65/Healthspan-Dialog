@@ -7,13 +7,13 @@ import { WebSocketServer, WebSocket } from 'ws';
 import { Modality } from '@google/genai';
 import type { LiveServerMessage } from '@google/genai';
 import {
-  liveAi,
+  getLiveAi,
   LIVE_MODEL,
   LIVE_SYSTEM_INSTRUCTION,
   performHealthSearch,
   searchToolDeclaration,
-} from './server/gemini';
-import { formatGeminiError } from './server/searchParser';
+} from './server/gemini.ts';
+import { formatGeminiError } from './server/searchParser.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -71,7 +71,7 @@ async function startServer() {
       return;
     }
 
-    let liveSession: Awaited<ReturnType<typeof liveAi.live.connect>> | null = null;
+    let liveSession: Awaited<ReturnType<ReturnType<typeof getLiveAi>['live']['connect']>> | null = null;
     let isClosing = false;
 
     const closeAll = () => {
@@ -91,7 +91,7 @@ async function startServer() {
     };
 
     try {
-      liveSession = await liveAi.live.connect({
+      liveSession = await getLiveAi().live.connect({
         model: LIVE_MODEL,
         config: {
           responseModalities: [Modality.AUDIO],
